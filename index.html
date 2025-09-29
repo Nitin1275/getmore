@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Quick Setup</title>
+<style>
+  :root{--bg:#071027;--card:#0b1220;--accent:#22c55e;--muted:#9fb4d6}
+  html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,#071027,#0b1220);color:#e6eef8}
+  .wrap{max-width:920px;margin:6vh auto;padding:18px}
+  .card{background:rgba(255,255,255,0.02);padding:18px;border-radius:12px}
+  h1{margin:0 0 8px;font-size:20px}
+  form{display:grid;gap:10px}
+  input,select,textarea{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:#eaf6ea}
+  button{padding:12px 16px;border-radius:10px;border:none;background:var(--accent);color:#04210d;font-weight:700;cursor:pointer}
+  .muted{font-size:13px;color:var(--muted)}
+  /* FULLSCREEN BLACK OVERLAY */
+  #overlay{
+    display:none;position:fixed;inset:0;background:#000;color:#dfeee0;z-index:99999;
+    align-items:flex-start;justify-content:flex-start;padding:20px;box-sizing:border-box;
+    -webkit-user-select:none;user-select:none;touch-action:none;
+  }
+  /* top bar look */
+  .phoneTop{width:100%;max-width:480px;margin:0 auto 12px;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#9fb4d6;opacity:0.95}
+  .centerArea{width:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+  /* fake notification bubble */
+  .fakeNotif{
+    display:flex;flex-direction:column;background:rgba(255,255,255,0.03);border-radius:12px;padding:10px;margin-bottom:8px;box-shadow:0 6px 18px rgba(0,0,0,0.6);
+    transform:translateY(8px);opacity:0;
+    transition:transform .18s ease,opacity .18s ease;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  .notifTitle{font-weight:700;font-size:14px;color:#fff;margin-bottom:6px}
+  .notifMsg{font-size:13px;color:#d7f0d6}
+  .bigFinal{display:none;max-width:480px;margin:20vh auto 0;text-align:center;font-size:28px;color:#fff}
+  /* hidden emergency hint (not shown) */
+  .hiddenHint{position:fixed;left:6px;bottom:6px;color:transparent;font-size:12px}
+  @media (max-width:520px){
+    .wrap{margin:4vh 12px}
+    .centerArea{padding:0 6px}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="card">
+    <h1>Account Details</h1>
+    <p class="muted">Fill basic info (demo — local only)</p>
+    <form id="form">
+      <input id="name" placeholder="Full name" required />
+      <input id="dob" placeholder="DOB (YYYY-MM-DD)" />
+      <input id="mobile" placeholder="Mobile number" inputmode="tel" />
+      <input id="address" placeholder="Address" />
+      <select id="gender">
+        <option value="">Select gender</option><option>Female</option><option>Male</option><option>Other</option>
+      </select>
+      <select id="extra">
+        <option value="">Options</option><option>Subscribe to fun</option><option>VIP prank</option>
+      </select>
+      <div style="display:flex;gap:10px;margin-top:6px">
+        <button id="loginBtn" type="button">Login / Continue</button>
+        <button id="resetBtn" type="reset" style="background:#2b3948;color:#dbeffd">Reset</button>
+      </div>
+      <div class="muted" style="margin-top:8px">Yeh form data kahin bheji nahi ja rahi — sirf demo.</div>
+    </form>
+  </div>
+</div>
+
+<!-- second page -->
+<div id="page2" style="display:none;max-width:920px;margin:6vh auto;padding:18px">
+  <div class="card">
+    <h1>Welcome 🎉</h1>
+    <p class="muted">Press <strong>GET</strong> to continue.</p>
+    <button id="getBtn">GET</button>
+    <button id="backBtn" style="background:#2b3948;color:#dbeffd;margin-left:8px">Back</button>
+  </div>
+</div>
+
+<!-- overlay -->
+<div id="overlay" role="dialog" aria-modal="true">
+  <div class="phoneTop">
+    <div id="leftStat">System</div>
+    <div id="rightStat">Battery 86% • 4G</div>
+  </div>
+
+  <div class="centerArea" id="centerArea">
+    <!-- notifications will be appended here -->
+  </div>
+
+  <!-- hidden final big -->
+  <div class="bigFinal" id="finalMsg">Prank tha 😆</div>
+
+  <!-- hidden emergency hint for accessibility (invisible) -->
+  <div class="hiddenHint" id="hiddenHint">Two-finger hold to stop</div>
+</div>
+
+<script>
+/*
+  Safe, convincing prank:
+  - 50 fake notification bubbles appear quickly inside a fullscreen black overlay.
+  - overlay lasts 15 seconds then shows "Prank tha".
+  - visible dismiss buttons NOT shown (to look permanent), but hidden emergency: two-finger long-press (2s) or Esc to stop.
+  - Vibration: short bursts for compatibility.
+  - Fullscreen run triggered by user click (GET) — required by browsers.
+*/
+
+// helpers
+const loginBtn = document.getElementById('loginBtn');
+const resetBtn = document.getElementById('resetBtn');
+const getBtn = document.getElementById('getBtn');
+const backBtn = document.getElementById('backBtn');
+const form = document.getElementById('form');
+const page2 = document.getElementById('page2');
+const wrap = document.querySelector('.wrap');
+const overlay = document.getElementById('overlay');
+const centerArea = document.getElementById('centerArea');
+const finalMsg = document.getElementById('finalMsg');
+
+loginBtn.addEventListener('click', () => {
+  const name = document.getElementById('name').value.trim();
+  if(!name){ alert('Please enter name'); return; }
+  wrap.style.display = 'none';
+  page2.style.display = 'block';
+});
+
+backBtn.addEventListener('click', ()=> { page2.style.display='none'; wrap.style.display='block'; });
+
+// some sample realistic senders/messages (can be customized)
+const senders = ['Mom', 'Bank', 'Delivery', 'WhatsApp', 'System', 'Friend', 'Alert', 'OTP Service', 'Pay', 'UAN'];
+const messages = [
+  'Transaction of ₹'+(Math.floor(Math.random()*9000)+100)+' successful',
+  'Call me ASAP', 'Package out for delivery', 'Missed call from +91'+(Math.floor(900000000+Math.random()*900000000)),
+  'You have a new message', 'OTP: '+(100000+Math.floor(Math.random()*899999)), 'Login from new device',
+  'Appointment confirmed', 'Discount inside', 'Reminder: Meeting at 11'
+];
+
+// make a fake notification element (title + text)
+function makeNotif(i){
+  const el = document.createElement('div');
+  el.className = 'fakeNotif';
+  const title = document.createElement('div');
+  title.className = 'notifTitle';
+  title.textContent = senders[Math.floor(Math.random()*senders.length)];
+  const msg = document.createElement('div');
+  msg.className = 'notifMsg';
+  msg.textContent = messages[Math.floor(Math.random()*messages.length)];
+  el.appendChild(title);
+  el.appendChild(msg);
+
+  // show with slight stagger
+  setTimeout(()=>{ el.style.opacity = '1'; el.style.transform='translateY(0)'; }, i*120);
+  return el;
+}
+
+// start the overlay "attack"
+let overlayTimeout = null;
+let vibInterval = null;
+
+function startPrank(){
+  centerArea.innerHTML = '';
+  overlay.style.display = 'flex';
+
+  // request fullscreen for realism
+  if(document.documentElement.requestFullscreen){
+    document.documentElement.requestFullscreen().catch(()=>{/*ignore*/});
+  }
+
+  // vibrate bursts for first 6 seconds (some browsers limit long vibrate)
+  if('vibrate' in navigator){
+    navigator.vibrate([200,80,200]); // immediate burst
+    vibInterval = setInterval(()=> navigator.vibrate([150,70,150]), 1200);
+    setTimeout(()=> { if(vibInterval){ clearInterval(vibInterval); vibInterval=null; navigator.vibrate(0); } }, 6000);
+  }
+
+  // append 50 notifications quickly (they will animate in)
+  for(let i=0;i<50;i++){
+    const n = makeNotif(i);
+    centerArea.appendChild(n);
+  }
+
+  // force a very short scroll to centralize (looks native)
+  setTimeout(()=> { window.scrollTo({top:0,behavior:'smooth'}); }, 100);
+
+  // after 15 seconds: end prank -> show final message and auto-hide overlay after 2s
+  overlayTimeout = setTimeout(()=> {
+    // show final big text
+    finalMsg.style.display = 'block';
+    // remove fake notifs for clarity
+    // small delay so message visible
+    setTimeout(()=> {
+      // cleanup
+      stopPrank(true);
+    }, 2000);
+  }, 15000);
+}
+
+// stop (hidden emergency)
+function stopPrank(fromAuto=false){
+  if(overlayTimeout){ clearTimeout(overlayTimeout); overlayTimeout=null; }
+  if(vibInterval){ clearInterval(vibInterval); vibInterval=null; navigator.vibrate(0); }
+  // hide overlay and final message
+  overlay.style.display = 'none';
+  finalMsg.style.display = 'none';
+  centerArea.innerHTML = '';
+  // exit fullscreen if active
+  if(document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(()=>{/*ignore*/});
+  }
+  // if from automatic finish, show an optional small alert
+  if(fromAuto){
+    setTimeout(()=> { alert('Prank tha 😆'); }, 50);
+    // return user to login page
+    page2.style.display = 'none';
+    wrap.style.display = 'block';
+  }
+}
+
+// GET button triggers the prank (user gesture required)
+getBtn.addEventListener('click', startPrank);
+
+// HIDDEN EMERGENCY: two-finger hold anywhere for 2s will stop the prank
+let twoFingerTimer = null;
+document.addEventListener('touchstart', function(e){
+  if(overlay.style.display === 'flex'){
+    if(e.touches && e.touches.length === 2){
+      twoFingerTimer = setTimeout(()=> { stopPrank(false); }, 2000);
+    }
+    // prevent scroll while overlay visible (but do not permanently block)
+    e.preventDefault();
+  }
+},{passive:false});
+document.addEventListener('touchend', function(e){
+  if(twoFingerTimer){ clearTimeout(twoFingerTimer); twoFingerTimer=null; }
+},{passive:false});
+
+// Esc to stop on desktop
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape' && overlay.style.display === 'flex') stopPrank(false);
+});
+
+// If user navigates back or reloads, ensure we clear timers
+window.addEventListener('beforeunload', ()=> { if(vibInterval) navigator.vibrate(0); });
+
+</script>
+</body>
+</html>
